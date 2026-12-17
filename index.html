@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flappy Luna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="A pixel-art tap-to-fly game starring Luna, a brown dachshund flying over Bali's rice terraces.">
+<meta name="theme-color" content="#1c1626">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Flappy Luna">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  html, body { margin: 0; height: 100%; background: #1c1626; overflow: hidden; }
+  body { position: fixed; inset: 0; }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    outline: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #msg {
+    position: fixed; inset: 0; display: none; place-items: center; padding: 2rem;
+    color: #f4e9d8; font: 16px/1.5 system-ui, sans-serif; text-align: center;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Flappy Luna. Tap, click or press Space to fly."></canvas>
+<div id="msg" role="alert"></div>
+<!-- Rive web runtime, pinned. The game's scripts are signed by `rive . --publish`, which web runtimes require. -->
+<script src="https://unpkg.com/@rive-app/webgl2@2.61.0"></script>
+<script>
+  const canvas = document.getElementById('game');
+
+  function fail(text) {
+    const msg = document.getElementById('msg');
+    msg.textContent = text;
+    msg.style.display = 'grid';
+  }
+
+  if (!window.rive) {
+    fail('The game engine did not load. Check your connection and reload.');
+  } else {
+    // The game draws its own pixel grid and picks a whole-number scale from the
+    // size it is given. Giving it the screen in device pixels (rather than CSS
+    // pixels) keeps every game pixel a whole number of screen pixels: crisp on
+    // any display.
+    const layoutFor = () => new rive.Layout({
+      fit: rive.Fit.Layout,
+      layoutScaleFactor: 1 / (window.devicePixelRatio || 1),
+    });
+
+    const r = new rive.Rive({
+      src: 'flappy-luna.riv',
+      canvas,
+      autoplay: true,
+      stateMachine: 'State Machine 1',
+      layout: layoutFor(),
+      tabIndex: 0,
+      onLoad: () => {
+        r.resizeDrawingSurfaceToCanvas();
+        canvas.focus();
+      },
+      onLoadError: () => fail('Flappy Luna could not load. Reload the page to try again.'),
+    });
+
+    const fit = () => {
+      r.layout = layoutFor();
+      r.resizeDrawingSurfaceToCanvas();
+    };
+    window.addEventListener('resize', fit);
+    window.visualViewport && window.visualViewport.addEventListener('resize', fit);
+
+    // Keep keyboard play (Space, Up, W) working after a click anywhere.
+    window.addEventListener('pointerdown', () => canvas.focus());
+    // Stop Space and the arrows from scrolling or clicking anything else.
+    window.addEventListener('keydown', (e) => {
+      if ([' ', 'ArrowUp', 'ArrowDown'].includes(e.key)) e.preventDefault();
+    }, { passive: false });
+  }
+</script>
+</body>
+</html>
